@@ -1,0 +1,71 @@
+name: Build Tonkeeper IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Checkout build configuration
+        uses: actions/checkout@v4
+
+      - name: Checkout official Tonkeeper iOS source
+        run: |
+          git clone --depth 1 https://github.com/tonkeeper/ios.git tonkeeper-ios
+          cd tonkeeper-ios
+          git rev-parse HEAD | tee ../TONKEEPER_COMMIT.txt
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Resolve Swift packages
+        working-directory: tonkeeper-ios
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Keeper.xcodeproj \
+            -scheme Keeper
+
+      - name: Build unsigned iOS app
+        working-directory: tonkeeper-ios
+        run: |
+          xcodebuild \
+            -project Keeper.xcodeproj \
+            -scheme Keeper \
+            -configuration KeeperDebug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        working-directory: tonkeeper-ios
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/KeeperDebug-iphoneos/Keeper.app"
+          test -d "$APP_PATH"
+          mkdir -p ipa/Payload
+          ditto "$APP_PATH" ipa/Payload/Keeper.app
+          cd ipa
+          zip -qry ../Tonkeeper-unsigned.ipa Payload
+          cd ..
+          cp ../TONKEEPER_COMMIT.txt .
+
+      - name: Upload IPA and source revision
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tonkeeper-unsigned-IPA
+          path: |
+            tonkeeper-ios/Tonkeeper-unsigned.ipa
+            TONKEEPER_COMMIT.txt
+          if-no-files-found: error
+          retention-days: 7
