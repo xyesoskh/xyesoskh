@@ -44,8 +44,14 @@ jobs:
           </dict></plist>
           PLIST
 
-      - name: Select Xcode
+      - name: Select latest installed Xcode
         run: |
+          XCODE_APP="$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -n 1)"
+          if [ -z "$XCODE_APP" ]; then
+            echo "No versioned Xcode installation found"
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcode-select -p
           xcodebuild -version
 
