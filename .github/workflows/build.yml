@@ -1,9 +1,10 @@
-name: Build Tonkeeper IPA
+name: Build Tonkeeper LarpKeeper IPA
 
 on:
   workflow_dispatch:
   push:
     paths:
+      - "patches/**"
       - ".github/workflows/build.yml"
 
 permissions:
@@ -12,9 +13,9 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
-      - name: Checkout build configuration
+      - name: Checkout extension workspace
         uses: actions/checkout@v4
 
       - name: Checkout official Tonkeeper iOS source
@@ -22,6 +23,26 @@ jobs:
           git clone --depth 1 https://github.com/tonkeeper/ios.git tonkeeper-ios
           cd tonkeeper-ios
           git rev-parse HEAD | tee ../TONKEEPER_COMMIT.txt
+
+      - name: Apply LarpKeeper demo extension
+        run: |
+          python3 patches/apply_larp_patch.py
+
+      - name: Provision placeholder Firebase config for compile-only build
+        working-directory: tonkeeper-ios
+        run: |
+          mkdir -p Keeper/Resources/Firebase/Keeper
+          cat > Keeper/Resources/Firebase/Keeper/GoogleService-Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>GOOGLE_APP_ID</key><string>1:000000000000:ios:0000000000000000000000</string>
+            <key>GCM_SENDER_ID</key><string>000000000000</string>
+            <key>API_KEY</key><string>not-configured</string>
+            <key>PROJECT_ID</key><string>larp-demo-build</string>
+            <key>BUNDLE_ID</key><string>com.tonkeeper.tonkeeper</string>
+          </dict></plist>
+          PLIST
 
       - name: Select Xcode
         run: |
@@ -56,16 +77,16 @@ jobs:
           mkdir -p ipa/Payload
           ditto "$APP_PATH" ipa/Payload/Keeper.app
           cd ipa
-          zip -qry ../Tonkeeper-unsigned.ipa Payload
+          zip -qry ../LarpKeeper-Tonkeeper-unsigned.ipa Payload
           cd ..
           cp ../TONKEEPER_COMMIT.txt .
 
       - name: Upload IPA and source revision
         uses: actions/upload-artifact@v4
         with:
-          name: Tonkeeper-unsigned-IPA
+          name: LarpKeeper-Tonkeeper-unsigned-IPA
           path: |
-            tonkeeper-ios/Tonkeeper-unsigned.ipa
-            TONKEEPER_COMMIT.txt
+            tonkeeper-ios/LarpKeeper-Tonkeeper-unsigned.ipa
+            tonkeeper-ios/TONKEEPER_COMMIT.txt
           if-no-files-found: error
           retention-days: 7
