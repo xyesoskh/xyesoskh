@@ -13,7 +13,7 @@ if "showsLarpDemoMenu" not in text:
     text = text.replace(state_line, state_line + "    @State private var showsLarpDemoMenu = false\n", 1)
 
 gesture_anchor = '                .accessibilityIdentifier("wallet_settings")\n'
-gesture = gesture_anchor + '''                .simultaneousGesture(
+gesture = gesture_anchor + '''                .highPriorityGesture(
                     LongPressGesture(minimumDuration: 0.7)
                         .onEnded { _ in showsLarpDemoMenu = true }
                 )
