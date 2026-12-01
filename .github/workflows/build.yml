@@ -12,7 +12,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    # Tonkeeper uses Xcode's JSON project.xcproj format, introduced in Xcode 27.2.
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - name: Checkout extension workspace
@@ -44,11 +45,12 @@ jobs:
           </dict></plist>
           PLIST
 
-      - name: Select latest installed Xcode
+      - name: Select Xcode 27.2 or newer
         run: |
-          XCODE_APP="$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' | sort -V | tail -n 1)"
-          if [ -z "$XCODE_APP" ]; then
-            echo "No versioned Xcode installation found"
+          XCODE_APP="/Applications/Xcode_27.2.app"
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "Xcode 27.2 is not installed on this runner"
+            ls -1 /Applications | grep '^Xcode' || true
             exit 1
           fi
           sudo xcode-select -s "$XCODE_APP/Contents/Developer"
