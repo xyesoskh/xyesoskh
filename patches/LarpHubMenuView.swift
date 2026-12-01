@@ -34,9 +34,9 @@ private final class LarpDemoStore: ObservableObject {
     private let eventKey = "com.xy.larpdemo.events.v1"
 
     init() {
-        tokens = decode([LarpDemoToken].self, key: tokenKey)
-        collectibles = decode([LarpDemoCollectible].self, key: collectibleKey)
-        events = decode([LarpDemoEvent].self, key: eventKey)
+        tokens = decode([LarpDemoToken].self, key: tokenKey, defaultValue: [])
+        collectibles = decode([LarpDemoCollectible].self, key: collectibleKey, defaultValue: [])
+        events = decode([LarpDemoEvent].self, key: eventKey, defaultValue: [])
     }
 
     func addToken(name: String, symbol: String, address: String, decimals: Int, amount: String) {
@@ -98,10 +98,10 @@ private final class LarpDemoStore: ObservableObject {
         save(events, key: eventKey)
     }
 
-    private func decode<T: Decodable>(_ type: T.Type, key: String) -> T {
+    private func decode<T: Decodable>(_ type: T.Type, key: String, defaultValue: T) -> T {
         guard let data = defaults.data(forKey: key),
               let value = try? JSONDecoder().decode(type, from: data)
-        else { return (try? JSONDecoder().decode(type, from: Data())) ?? ( [] as! T ) }
+        else { return defaultValue }
         return value
     }
 
@@ -170,7 +170,7 @@ struct LarpHubMenuView: View {
     private var tokenList: some View {
         List {
             if store.tokens.isEmpty {
-                ContentUnavailableView("Нет demo-токенов", systemImage: "bitcoinsign.circle", description: Text("Нажми +, чтобы добавить тестовый токен."))
+                Text("Нет demo-токенов. Нажми +, чтобы добавить тестовый токен.").foregroundColor(.secondary).padding()
             }
             ForEach(store.tokens) { token in
                 VStack(alignment: .leading, spacing: 7) {
@@ -201,7 +201,7 @@ struct LarpHubMenuView: View {
     private var collectibleList: some View {
         List {
             if store.collectibles.isEmpty {
-                ContentUnavailableView("Нет demo NFT", systemImage: "photo.on.rectangle", description: Text("Добавь ссылку на nft.fragment.com."))
+                Text("Нет demo NFT. Добавь ссылку на nft.fragment.com.").foregroundColor(.secondary).padding()
             }
             ForEach(store.collectibles.filter { !$0.isHidden }) { item in
                 VStack(alignment: .leading, spacing: 6) {
@@ -232,7 +232,7 @@ struct LarpHubMenuView: View {
     private var historyList: some View {
         List {
             if store.events.isEmpty {
-                ContentUnavailableView("История пуста", systemImage: "clock", description: Text("Действия с demo-данными появятся здесь."))
+                Text("История пуста. Действия с demo-данными появятся здесь.").foregroundColor(.secondary).padding()
             }
             ForEach(store.events) { event in
                 VStack(alignment: .leading, spacing: 4) {
